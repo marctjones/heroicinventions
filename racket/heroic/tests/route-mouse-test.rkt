@@ -8,7 +8,8 @@
 ;; Predicted before the run (tools/route-mouse.sh's header, e2e-route-test.rkt, the automated route, same world and wakes):
 ;;  - the mouse-built train is the route's: "built-1: design post_1:post windmill_2:windmill wheel_3:wheel ... wheel_10:wheel; running 10 parts",
 ;;    "train: windmill_2 -> wheel_10, ratio 256:1 (4 meshes)";
-;;  - the found bank's cells 24.5 C, the rock 92 C, the vault's lid 37% open at the wake (54,800 s); the bank full by then (the sleep charges the
+;;  - the found bank's cells 14.5 C, the rock 49.9 C, the vault's lid 69% open at the wake (54,800 s) since #280 (a shut lid blocks the mirror;
+;;    24.5 C, 92 C and 37% before; e2e-route-test measured 14.504, 49.886, 0.694); the bank full by then (the sleep charges the
 ;;    motor at an estimate: it has never charged a warm bank), so `bank.charge` 25 in the first frame after it;
 ;;  - the call at the pass: the rover log's win line at 55,484 s (03:00, sol 2), a frame with bank.won 1 by 55,495 s, none before 55,484 s;
 ;;  - #225, #247: the real gesture makes both links by plain clicks. The click on the train's last pinion crosses the windmill's box first and
@@ -54,10 +55,10 @@
     (check-true (has? #rx"\\[sleep\\] woke after [0-9.]+ s: scene.elapsed ≥ 54800"))
     (define woke (first (filter (λ (f) (>= (at f 'scene.elapsed) 54800)) bank)))
     (check-= (at woke 'bank.charge) 25 1e-6 "Wh: full at the wake")
-    (check-= (at woke 'cells.temperature) 24.5 1.5 "C, the cells at 02:49")
+    (check-= (at woke 'cells.temperature) 14.5 1.5 "C, the cells at 02:49 (#280: 24.5 before a shut lid blocked the mirror)")
     (define vwoke (first (filter (λ (f) (>= (at f 'scene.elapsed) 54800)) vault)))
-    (check-= (at vwoke 'rock.temperature) 92.1 3 "C, the rock")
-    (check-= (at vwoke 'bin.open) 0.37 0.1 "the lid"))
+    (check-= (at vwoke 'rock.temperature) 49.9 3 "C, the rock (#280: 92.1 before)")
+    (check-= (at vwoke 'bin.open) 0.69 0.1 "the lid (#280: 0.37 before)"))
 
   (test-case "the win, from the trace and the rover log: 03:00 on sol 2, not before the pass"
     (for ([f (in-list bank)] #:when (< (at f 'scene.elapsed) 55484)) (check-= (at f 'bank.won) 0 0))

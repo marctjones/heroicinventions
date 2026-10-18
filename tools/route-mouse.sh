@@ -31,7 +31,7 @@
 # types (0 11 0)); wheel_3..wheel_10 exactly the route's offsets from the hub, 72/18 alternately; the saved world's arbors windmill_2 wheel_3,
 # wheel_4 wheel_5, wheel_6 wheel_7, wheel_8 wheel_9 and meshes wheel_3 wheel_4 ... wheel_9 wheel_10; "ratio 256:1 (4 meshes)"; joined: shaft
 # shaft-1 from built-1.wheel_10 to motors.rotor, wire wire-1 from motors.motor to battery-bank.bank (each a plain click, no pick list); the
-# sleep held the motor at 17.2 W (estimate); full at 32,095 s; at the wake cells 24.476 C, 25 Wh; the rover log "t=55484.4s route: ...
+# sleep held the motor at 17.2 W (estimate); full at 32,095 s; at the wake cells 24.476 C (before #280: 14.5 C since a shut lid blocks the mirror), 25 Wh; the rover log "t=55484.4s route: ...
 # Call Earth" and "t=55485.4s win"; first trace frame with bank.won 1 at 55,490 s (cells 24.60 C), none before; "ending source wind:
 # 25.000 Wh". Shots: docs/art/building/route-mouse-06-first-stage.png (the first stage framed face on, its 4:1 label),
 # route-mouse-07-the-mouse-built-train.png (the finished train, "windmill_2 -> wheel_10: 256:1").

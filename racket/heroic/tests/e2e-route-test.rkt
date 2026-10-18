@@ -40,6 +40,9 @@
 ;;    the opening's noon and the sun sets near 17:00, so the heliostat has the rock for 5 hours and not 11: 1.5 m2 leaves the cells at
 ;;    -27.8 C, the doc's 4 m2 brings the rock to 224 C at sunset and the cells to +24.5 C at 02:49 (the C# sim with the cells written into
 ;;    the vault, which the world's zone must match), the rock 92 C, the strip on the vault's 27 C air holding the lid 37% open.
+;;    Since #280 a shut lid blocks the mirror (the rock gets the mirror's power times the lid's open share): the strip starts closing the
+;;    lid at about 14:00, so the rock peaks at 166.5 C, not 224, and at 02:49 the cells are 14.5 C, the rock 49.9 C, the vault's air
+;;    15.7 C, the lid (40 - 15.7) / 35 = 69% open (worked from the vault alone; this test measured 14.504, 49.886, 15.708 and 0.694).
 ;; Skipped when Godot is not installed.
 (require rackunit racket/list racket/match racket/math racket/system racket/port racket/string racket/file racket/runtime-path
          (only-in heroic/godothost godot-available? godot-binary))
@@ -53,7 +56,7 @@
 (define sol-seconds 88775.0)
 (define pass-start (* 15 (/ sol-seconds 24)))   ; 03:00 after a noon start: 15 local hours, 55,484 s
 (define wake-at 54800)
-(define CELLS 24.5)   ; C at 02:49: the C# sim with the cells in the vault (route-vault's header), 24.47
+(define CELLS 14.5)   ; C at 02:49 since #280 (a shut lid blocks the mirror; 24.47 before, the C# sim with the cells in the vault)
 
 (define (run-game env-list)
   (define env (environment-variables-copy (current-environment-variables)))
@@ -135,11 +138,11 @@
     (check-true (>= (car woke) wake-at) (format "the first frame after the sleep is at ~a s" (car woke)))
     (printf "E2E vault: at ~a s the cells are ~a C, the rock ~a C, the vault ~a C, the lid ~a open\n" (car woke) (at woke 'cells.temperature)
             (at vault-woke 'rock.temperature) (at vault-woke 'vault.temperature) (at vault-woke 'bin.open))
-    (check-= (at vault-woke 'rock.temperature) 92.1 3 "C, the rock at 02:49 (the C# sim: 92.1; its peak 224 C at sunset)")
+    (check-= (at vault-woke 'rock.temperature) 49.9 3 "C, the rock at 02:49 (#280: the shut lid blocks the mirror, so it peaks at 166.5 C, not 224)")
     ;; the bank was frozen at -63 C at noon; the vault round its crate held it above 0 C through the night
     (check-= (at woke 'cells.temperature) CELLS 1.5 "C, the found bank's own cells at 02:49")
     (check-true (< 0 (at woke 'cells.temperature) 45) "in the window it may charge in")
-    (check-= (at vault-woke 'bin.open) 0.37 0.1 "the strip, on the vault's air at 27 C, has the lid 37% open (the C# sim)"))
+    (check-= (at vault-woke 'bin.open) 0.69 0.1 "the strip, on the vault's air at 15.7 C, has the lid 69% open"))
 
   (test-case "the built windmill charges the found bank over the wire, through the train, in the sleep; only the wind has charged it"
     ;; The owner's ruling of 2026-10-09 (#215): a paused sleep charges each generator at its last steady rate, or, when it has none (this

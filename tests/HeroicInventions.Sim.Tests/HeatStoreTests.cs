@@ -346,6 +346,33 @@ public class HeatStoreTests
         Assert.Equal(20 + 50_000.0 / 33_600, rock.Temperature, 9);
     }
 
+    [Fact]
+    public void AShutLidBlocksTheMirrorAndAPartOpenOneLetsThroughItsShare()
+    {
+        // issue #280: the route's vault at noon, its 4 m2 heliostat on the rock in the bin. The heat a store takes in is summed before
+        // the strip moves the lid, so a lid set by hand holds for the next step: shut, the rock gets none of the beam; 40% open, 40% of it
+        var rt = Machine("route-vault");
+        var rock = rt.HeatStores["rock"];
+        var mirror = rt.Mirrors["heliostat"];
+        double Through(double open)
+        {
+            rt.SetField("bin", "open", open);
+            rt.Step(1);
+            return rock.HeatInput;
+        }
+        Assert.Equal(0, Through(0));
+        Assert.True(mirror.Delivered > 100, $"{mirror.Delivered} W on the lid at noon");
+        double part = Through(0.4);                    // read after the step: the sun moves a little in each
+        Assert.Equal(0.4 * mirror.Delivered, part, 9);
+        double wide = Through(1);
+        Assert.Equal(mirror.Delivered, wide, 9);
+        // a store in no bin takes the whole beam: night-heat's sunrock, in the open under its own heliostat
+        var open = Machine("night-heat");
+        open.Step(1);
+        Assert.True(open.Mirrors["sun-heliostat"].Delivered > 100);
+        Assert.Equal(open.Mirrors["sun-heliostat"].Delivered, open.HeatStores["sunrock"].HeatInput, 9);
+    }
+
     // ------------------------------------------------------------------ issue #206: a heat store that is a body
 
     private const double Hour = 3699.0;   // a local hour on Mars (88,775 s in 24)

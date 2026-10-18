@@ -6,7 +6,11 @@
 # real grip) down to the level rock shelf under the rubble (-44.98) and digs the bank free from its end (docs/plans/road-plan.md).
 # Predicted from the headless runs of 2026-10-10 (Jolt at Mars's 3.71 m/s2 and the bank freed where it lies): the road about 52
 # backhoe cycles, 23 hauls, 4.5 m3; the bank free after 3-4 buckets from the pad, freed in its pit (its crust crumbled off round it);
-# the cells past 0 C in the evening of sol 1; the call at the 03:00 pass on sol 3. Gravity's effect (owner, 2026-10-10): at 9.81 the
+# the cells past 0 C in the evening of sol 1; the call at the 03:00 pass on sol 2. Since #280 (a shut lid blocks the mirror, 2026-10-17;
+# the owner accepted the result) the cells pass 0 C at 39,482 s (22:40), not 35,605 (21:37), and the fill sleep starts in a stronger
+# wind: held at 118.0 W (the sails' wind 7.34 m/s), not 41.6 W (4.58 m/s), so the bank is full at 02:47 on sol 2 (5.4 C) and the call
+# goes out at that sol's 03:00 pass, not sol 3's. The sol rests on the wind as the fill sleep starts: it needs 112.9 W (500 Wh from
+# 39,542 s to 55,484 s), and a hold under that is a win on sol 3 (docs/e2e-route.md). Gravity's effect (owner, 2026-10-10): at 9.81 the
 # road was 56 cycles, 24 hauls, 4.78 m3; the rubble is unchanged (its slide always settled at the planet's g: the bank's cover 1.044 m),
 # the boulders lie within 0.35 m of where they lay; the rover's grip, mu g = 2.14 m/s2, is under the 2.5 m/s2 it is commanded to speed up at.
 clock on
@@ -128,12 +132,14 @@ expect link wire motors.motor battery-bank.bank
 follow
 wait 60
 
-caption Step 13/15: Sleep until the bank is above 0 °C (it charges only between 0 and 45 °C). Predicted about 21:50 on sol 1 (the freed crate went into its vault, in its pit, at -63 °C).
+caption Step 13/15: Sleep until the bank is above 0 °C (it charges only between 0 and 45 °C). Measured about 22:40 on sol 1 (the freed crate went into its vault, in its pit, at -63 °C).
 look 200 22 9 254.5 -41.9 137.9
 sleep-budget 60
-sleep until cells.temperature above 0 limit 40000 paused
+# measured 39,482 s (22:40; 35,605 s before #280). The window has about 1.8 local hours past it and the sleep's own cap is wider still,
+# so the expect, not the cap, says it if the vault warms the cells late (it stood 518 s inside the old 40,000)
+sleep until cells.temperature above 0 limit 46000 paused
 expect field battery-bank:cells.temperature above 0
-expect field battery-bank:scene.elapsed between 25000 40000
+expect field battery-bank:scene.elapsed between 30000 46000
 caption Step 14/15: Sleep until the bank is full ({battery-bank:bank.charge:0} Wh now). While the machines are paused the generator charges at its last steady rate or, with none yet, an estimate from the wind and the gears: an approximation the sleep panel names.
 wait 60
 sleep until bank.full above 0.5 limit 150000 paused

@@ -701,6 +701,10 @@ public sealed partial class MachineRuntime
             if (target is Crucible c) AddHeatSource(target, () => mirror.Delivered * Math.Min(1, c.Spot / mirror.Image));
             // likewise a hot-air engine's aperture
             else if (target is StirlingEngine se) AddHeatSource(target, () => mirror.Delivered * Math.Min(1, se.Aperture / mirror.Image));
+            // a store in a lidded bin (built in or pushed in) gets the beam only through the open share of its lid: a shut lid blocks
+            // it (#280: before, the strip shut the lid at 40 C but the rock went on heating under the mirror, to 762 C on sol 2 in
+            // lonely-rover-e2e)
+            else if (target is HeatStore litStore) AddHeatSource(target, () => mirror.Delivered * (litStore.Bin?.Open ?? 1));
             else AddHeatSource(target, () => mirror.Delivered);
         }
         foreach (var (_, h) in _hearths) AddHeatSource(h.Target, () => h.HeatOut);

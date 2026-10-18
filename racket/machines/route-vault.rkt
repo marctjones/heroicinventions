@@ -17,6 +17,10 @@
 ;;   1.5 m2  rock peak  54 C, cells -27.8 C (fails: the 1.5 m2 of the stand-in was for 11 hours of sun)
 ;;   3 m2    rock peak 148 C, cells  +8.8 C
 ;;   4 m2    rock peak 224 C, cells +24.5 C, the lid 37% open (the doc's "rock heated to about 200 C")
+;; Since #280 a shut lid blocks the mirror (the rock gets the mirror's power times the lid's open share). The strip starts closing the lid at
+;; about 14:00, so with 4 m2 the rock peaks at 166.5 C and at 02:49 the cells are 14.5 C, the rock 49.9 C, the lid 69% open
+;; (e2e-route-test: 14.504, 49.886, 0.694); on sol 2 the strip regulates it (the rock 176.6 C at most, the cells 34.5 C at 03:00 on sol 3,
+;; the vault alone; 45.6 C and a rock at 762 C before the fix).
 (define-machine route-vault
   #:source "issues #96 and #211: the route's vault, rock, strip and heliostat round the found bank's crate, a machine of its own beside it"
   #:planet mars
