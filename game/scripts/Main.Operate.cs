@@ -261,6 +261,17 @@ public partial class Main
     /// <summary>Scripted steps: "hovered" prints the part under the cursor, its tooltip and the meshes lit; "lasthover" the same without re-reading.</summary>
     private ScriptedInput.Step? ClickStep(string[] w)
     {
+        if (w[0] == "speed-click" && w.Length == 2)   // "speed-click 20": a real click on the Speed row's 20x button, wherever the panel has put it (a pixel row slid down the panel once and hit Back to menu)
+        {
+            var b = _speedButtons.FirstOrDefault(x => x.Text == w[1] + "×");
+            if (b is null || !b.IsVisibleInTree() || _inputScript is null) { GD.PrintErr($"[speed-click] no visible Speed button '{w[1]}×'"); GetTree().Quit(1); return ScriptedInput.Step.Next; }
+            var at = GetViewport().GetScreenTransform() * b.GetGlobalRect().GetCenter();
+            GD.Print($"[speed-click] {b.Text} at ({at.X:F0} {at.Y:F0})");
+            _inputScript.Mouse(at);
+            _inputScript.Mouse(at, MouseButton.Left, true);
+            _inputScript.Mouse(at, MouseButton.Left, false);
+            return ScriptedInput.Step.Next;
+        }
         if (w[0] == "controls" && _current is not null)
         {
             // every part and rope with a settable field: its click, Shift+click, and the fields (the table's coverage, for a check)

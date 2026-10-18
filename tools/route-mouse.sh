@@ -68,8 +68,8 @@ steps=(
   "$(click 126 238); wait 30; $(click 137 289); wait 20; $(click 140 339); wait 20; $(shot 14-sleep-panel)"
   "$(click 43 510); wait 120; $(shot 15-sleeping)"
   "waitsim 54799; wait 60; $(shot 16-woke); rover"
-  # 7: 20x (the Speed row is at y 741 once the wake note is shown), then the pass
-  "$(click 205 741); wait 30; $(shot 17-fast)"
+  # 7: 20x (a click on the Speed row's button, found by its label: the row slides down the panel as rows are added above it), then the pass
+  "wait 10; speed-click 20; wait 30; $(shot 17-fast)"
   # run on to the sim-seconds limit (55,604 s): that exit closes the traces; a `quit` step would leave their last block unwritten
   "waitsim 55480; $(shot 18-before-pass); waitsim 55500; wait 30; $(shot 19-after-pass); waitsim 55610; quit"
 )
