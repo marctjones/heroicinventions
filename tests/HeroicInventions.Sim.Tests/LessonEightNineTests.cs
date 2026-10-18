@@ -166,11 +166,16 @@ public class LessonEightNineTests
         Assert.Equal(("gen", 1750.0, 440.0, 440.0, 440.0, 1.0), (g.Id, g.EndRpm, g.EndWatts, g.EndDelivered, g.MostDelivered, g.Since!.Value));
         Assert.Equal(320.0, g.Joules, 6);   // (200 + 440) W x 0.5 s
         Assert.Contains("gen gen rpm=1750.0 watts=440.0 delivered=440.0 most=440.0 wh=0.089 since=1.00", TestReport.DataLine(rec.Facts()));
-        Assert.Equal(["The gen charged the bank at 440 W at the end, its rotor at 1,750 rpm (from 1.0 s)."], TestReport.GeneratorSentences(rec.Facts(), _ => 1500));
+        Assert.Equal(["The generator charged the bank at 440 W at the end, its rotor at 1,750 rpm (from 1.0 s)."], TestReport.GeneratorSentences(rec.Facts(), _ => 1500));
 
         var cold = new TestFacts(30, "limit", [], [], [], [], []) { Generators = [new GeneratorFact("gen", 1750, 440, 0, 0, 0, null)] };
         Assert.EndsWith("but the bank took none of it (too cold, too hot or full).", Assert.Single(TestReport.GeneratorSentences(cold, _ => 1500)));
         var slow = new TestFacts(30, "limit", [], [], [], [], []) { Generators = [new GeneratorFact("gen", 1420, 0, 0, 0, 0, null)] };
-        Assert.Equal("The gen charged nothing: its rotor at 1,420 rpm at the end, under the 1,500 it needs.", Assert.Single(TestReport.GeneratorSentences(slow, _ => 1500)));
+        Assert.Equal("The generator charged nothing: its rotor at 1,420 rpm at the end, under the 1,500 it needs.", Assert.Single(TestReport.GeneratorSentences(slow, _ => 1500)));
+
+        // two generators are told apart by their ids (#279)
+        var two = new TestFacts(30, "limit", [], [], [], [], []) { Generators = [new GeneratorFact("gen_1", 1750, 440, 440, 440, 0, 1), new GeneratorFact("gen_2", 1420, 0, 0, 0, 0, null)] };
+        Assert.Equal(["The gen_1 charged the bank at 440 W at the end, its rotor at 1,750 rpm (from 1.0 s).",
+                      "The gen_2 charged nothing: its rotor at 1,420 rpm at the end, under the 1,500 it needs."], TestReport.GeneratorSentences(two, _ => 1500));
     }
 }

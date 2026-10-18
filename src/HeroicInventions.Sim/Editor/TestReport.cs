@@ -293,7 +293,7 @@ public static class TestReport
     }
 
     /// <summary>
-    /// "The generator charged the bank at 440 W at the end, its rotor at 1,750 rpm (from 15.7 s)." / "The generator charged nothing: its
+    /// "The generator charged the bank at 440 W at the end, its rotor at 1,750 rpm (from 15.7 s)." (the generator's id only when there are two) / "The generator charged nothing: its
     /// rotor reached only 1,200 rpm, under the 1,500 it needs." / "... the bank took none of it". <paramref name="cutInRpm"/> is the
     /// generator's own cut-in, for the sentence's "under".
     /// </summary>
@@ -301,15 +301,16 @@ public static class TestReport
     {
         foreach (var g in facts.Generators)
         {
+            string name = facts.Generators.Count > 1 ? g.Id : "generator";   // a part's plain kind, as the other sentences name parts (#279): the id only to tell two apart
             string rotor = $"its rotor at {N(g.EndRpm, "#,0")} rpm";
             if (g.EndDelivered > 0)
-                yield return $"The {g.Id} charged the bank at {N(g.EndDelivered, "#,0")} W at the end, {rotor}{(g.Since is { } s ? $" (from {N(s, "0.0")} s)" : "")}.";
+                yield return $"The {name} charged the bank at {N(g.EndDelivered, "#,0")} W at the end, {rotor}{(g.Since is { } s ? $" (from {N(s, "0.0")} s)" : "")}.";
             else if (g.EndWatts > 0)
-                yield return $"The {g.Id} offered {N(g.EndWatts, "#,0")} W at the end, {rotor}, but the bank took none of it (too cold, too hot or full).";
+                yield return $"The {name} offered {N(g.EndWatts, "#,0")} W at the end, {rotor}, but the bank took none of it (too cold, too hot or full).";
             else if (g.MostDelivered > 0)
-                yield return $"The {g.Id} charged the bank for a while, then stopped: {rotor} at the end, under the {N(cutInRpm(g.Id), "#,0")} it needs.";
+                yield return $"The {name} charged the bank for a while, then stopped: {rotor} at the end, under the {N(cutInRpm(g.Id), "#,0")} it needs.";
             else
-                yield return $"The {g.Id} charged nothing: {rotor} at the end, under the {N(cutInRpm(g.Id), "#,0")} it needs.";
+                yield return $"The {name} charged nothing: {rotor} at the end, under the {N(cutInRpm(g.Id), "#,0")} it needs.";
         }
     }
 
