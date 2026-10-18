@@ -1,0 +1,48 @@
+;; A second route to the call (#232): the hot-air engine. Data, as windmill.route is (its header says how a route reads).
+;; Proven by racket/heroic/tests/stirling-win-test.rkt in lonely-rover-e2e: a Stirling engine under ten heliostats, joined by a shaft to
+;; the found motor and the motor wired to the found bank, charges the bank on sol 2's sun and the call goes out at 03:00 on sol 3.
+;;
+;; Mapped to the fields the sim has:
+;;   engine     a Stirling engine exists                        MachineRuntime.Stirlings
+;;   heat       light lands on its aperture                     <engine>.heat > 0 (a mirror or a fire aimed at it; the beams are drawn)
+;;   cut-in     a rotor a Stirling turns over its cut-in        <generator>.rpm > <generator>.cut-in-rpm, Generator.Mover.Name stirling
+;;   wired      a generator a Stirling turns has a bank         Generator.Bank, Mover.Name stirling
+;;   warm, full shared with every route                         <bank>.temperature, <bank>.full (they start and name no route)
+;; The engine's power does not depend on its speed but its drag does (#269), so a gear stage between the engine and the motor saves the
+;; drag a plain shaft costs at 1,500 rpm; the reasons say so without naming the build.
+(route stirling
+  (name "The hot-air engineer")
+  (description "Let the sun's heat charge the bank: a hot-air engine under mirrors, a shaft to a generator over its cut-in, a wire to a warm bank.")
+  (proven-by "racket/heroic/tests/stirling-win-test.rkt")
+
+  (step engine
+    (title "An engine that runs on heat")
+    (reason "Mars's cold air is a fine sink for a hot-air engine, and the bank needs {bank-wh|a good many} Wh from somewhere.")
+    (met (stirling-exists)))
+
+  (step heat
+    (title "Put the sun on its hot end")
+    (reason "A hot-air engine works only while its hot end is hotter than the air. Mirrors aimed at it put the sun there: a square metre of flat mirror lands about 300 W at noon.")
+    (met (engine-heated)))
+
+  (step cut-in
+    (title "Turn the generator over its cut-in")
+    (reason "The engine gives {engine-watts|0} W at its shaft; a generator charges only above {cut-in-rpm|1,500} rpm, and its rotor turns at {rotor-rpm|0}. An engine loses more to its own drag the faster it turns.")
+    (met (rotor-over-cut-in stirling)))
+
+  (step wired
+    (title "Wire the generator to the bank")
+    (reason "A generator with no wire to a bank charges nothing, however fast it turns.")
+    (met (generator-wired stirling)))
+
+  (step warm
+    (title "Keep the bank warm")
+    (reason "The bank is at {bank-temp|?} °C and takes charge only between 0 and 45 °C. Heat held through the night keeps it there.")
+    (shared #t)
+    (met (bank-temperature-between 0 45)))
+
+  (step full
+    (title "Fill the bank")
+    (reason "The bank needs {bank-wh|?} Wh and holds {bank-charge-wh|?}; the engine gives about {engine-watts|some} W at its shaft while the sun is on its mirrors, and nothing after sunset.")
+    (shared #t)
+    (met (bank-full))))

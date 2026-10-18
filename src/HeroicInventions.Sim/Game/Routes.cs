@@ -10,7 +10,11 @@ namespace HeroicInventions.Sim.Game;
 /// <summary>One generator as a route step reads it: the sim's own fields (<c>&lt;g&gt;.rpm</c>, <c>&lt;g&gt;.cut-in-rpm</c>), whether it has a bank (ChargeStatus's "unwired"), and the train between its prime mover and its rotor.</summary>
 /// <param name="Ratio">rotor over prime mover from the teeth (<c>Generator.Mover.Ratio</c>: 1 for sails on the rotor's own shaft, 256 for four 4:1 stages, null with no prime mover). The teeth, not the speeds, so a stopped sail (a paused sleep) does not hide it.</param>
 /// <param name="EstimatedWatts">what it would charge at once loaded, from the present state (<c>&lt;g&gt;.estimated-power</c>); lazy, read only if a reason shows it.</param>
-public sealed record GeneratorReading(string Id, double Rpm, double CutInRpm, bool Wired, double? Ratio, Func<double>? EstimatedWatts = null);
+/// <param name="Source">what turns it, by name (<c>Generator.Mover.Name</c>: wind, water-wheel, steam-jet, stirling), across a shaft link too; null while nothing the sim knows turns it (#232).</param>
+public sealed record GeneratorReading(string Id, double Rpm, double CutInRpm, bool Wired, double? Ratio, Func<double>? EstimatedWatts = null, string? Source = null);
+
+/// <summary>One Stirling engine (#232): the light on its aperture (<c>&lt;e&gt;.heat</c>) and the power left at its shaft (<c>&lt;e&gt;.shaft-power</c>).</summary>
+public sealed record EngineReading(string Id, double HeatW, double ShaftW);
 
 /// <summary>One battery bank: <c>&lt;b&gt;.temperature</c>, <c>&lt;b&gt;.full</c>, <c>&lt;b&gt;.capacity</c>, <c>&lt;b&gt;.charge</c>.</summary>
 public sealed record BankReading(string Id, double Temperature, bool Full, double CapacityWh, double ChargeWh);
@@ -20,7 +24,8 @@ public sealed record BankReading(string Id, double Temperature, bool Full, doubl
 /// builds one directly from the same field names, so the reveal rule can be tested over a sequence of states without a game.
 /// </summary>
 /// <param name="BuiltTrains">the gearing of each prime mover's built train, with or without a generator on it (#251): rotor-side speed over the prime mover's, at the fastest part the train reaches (<see cref="BuiltTrainRatio"/>). Used only while no generator has a ratio of its own.</param>
-public sealed record RouteReading(int Windmills, IReadOnlyList<GeneratorReading> Generators, IReadOnlyList<BankReading> Banks, bool Called, IReadOnlyList<double>? BuiltTrains = null)
+/// <param name="Engines">the Stirling engines of the scene (#232).</param>
+public sealed record RouteReading(int Windmills, IReadOnlyList<GeneratorReading> Generators, IReadOnlyList<BankReading> Banks, bool Called, IReadOnlyList<double>? BuiltTrains = null, IReadOnlyList<EngineReading>? Engines = null)
 {
     public static readonly RouteReading Empty = new(0, [], [], false);
 
@@ -41,14 +46,16 @@ public sealed record RouteReading(int Windmills, IReadOnlyList<GeneratorReading>
     public static double BuiltTrainRatio(MachineRuntime rt, string start) => rt.TrainOf(start).Values.Where(v => v.Ratio > 0).Select(v => v.Ratio).DefaultIfEmpty(1).Max();
 
     /// <summary>The names a reason template may use, each a number read from this state (null when nothing yet gives it).</summary>
-    public static IReadOnlyList<string> NumberNames { get; } = ["cut-in-rpm", "rotor-rpm", "ratio", "wind-watts", "bank-wh", "bank-charge-wh", "bank-temp"];
+    public static IReadOnlyList<string> NumberNames { get; } = ["cut-in-rpm", "rotor-rpm", "ratio", "wind-watts", "bank-wh", "bank-charge-wh", "bank-temp", "engine-watts"];
 
     public double? Number(string name) => name switch
     {
         "cut-in-rpm" => Generators.Count > 0 ? Generators[0].CutInRpm : null,
         "rotor-rpm" => Generators.Count > 0 ? Generators.Max(g => g.Rpm) : null,
         "ratio" => TrainRatios.Select(x => (double?)x).DefaultIfEmpty(null).Max(),
-        "wind-watts" => Generators.Select(g => g.EstimatedWatts?.Invoke() ?? 0).DefaultIfEmpty(0).Max() is var w && w > 0 ? w : null,
+        // a generator turned by the wind: a Stirling-turned one's estimate reads the engine's speed, not its power (#269), so it never fills this
+        "wind-watts" => Generators.Where(g => g.Source is null or "wind").Select(g => g.EstimatedWatts?.Invoke() ?? 0).DefaultIfEmpty(0).Max() is var w && w > 0 ? w : null,
+        "engine-watts" => Engines is { Count: > 0 } es ? es.Max(e => e.ShaftW) : null,   // W left at a Stirling engine's shaft (#232)
         "bank-wh" => Banks.Count > 0 ? Banks[0].CapacityWh : null,
         "bank-charge-wh" => Banks.Count > 0 ? Banks[0].ChargeWh : null,
         "bank-temp" => Banks.Count > 0 ? Banks[0].Temperature : null,
@@ -59,22 +66,34 @@ public sealed record RouteReading(int Windmills, IReadOnlyList<GeneratorReading>
     public static RouteReading Read(IReadOnlyList<MachineRuntime> runtimes) => new(
         runtimes.Sum(rt => rt.Windmills.Count),
         runtimes.SelectMany(rt => rt.Generators.Select(kv => (kv.Key, G: kv.Value)))
-            .Select(x => new GeneratorReading(x.Key, x.G.Rpm, x.G.CutInRpm, x.G.Bank is not null, x.G.Mover?.Ratio, () => x.G.EstimatePower())).ToList(),
+            .Select(x => new GeneratorReading(x.Key, x.G.Rpm, x.G.CutInRpm, x.G.Bank is not null, x.G.Mover?.Ratio, () => x.G.EstimatePower(), x.G.Mover?.Name)).ToList(),
         runtimes.SelectMany(rt => rt.Banks.Select(kv => new BankReading(kv.Key, kv.Value.Temperature, kv.Value.Full, kv.Value.CapacityWh, kv.Value.ChargeWh))).ToList(),
         runtimes.Any(rt => rt.Won),
-        runtimes.SelectMany(rt => rt.Windmills.Keys.Concat(rt.WaterWheels.Keys).Concat(rt.JetWheels.Keys).Concat(rt.Stirlings.Keys).Select(id => BuiltTrainRatio(rt, id))).ToList());
+        runtimes.SelectMany(rt => rt.Windmills.Keys.Concat(rt.WaterWheels.Keys).Concat(rt.JetWheels.Keys).Concat(rt.Stirlings.Keys).Select(id => BuiltTrainRatio(rt, id))).ToList(),
+        runtimes.SelectMany(rt => rt.Stirlings.Select(kv => new EngineReading(kv.Key, kv.Value.HeatInput, kv.Value.ShaftPower))).ToList());
 }
 
-/// <summary>A condition over a <see cref="RouteReading"/>: a closed set of kinds, named in the route file with their numbers.</summary>
-public sealed record RouteCondition(string Kind, IReadOnlyList<double> Args)
+/// <summary>
+/// A condition over a <see cref="RouteReading"/>: a closed set of kinds, named in the route file with their numbers. A generator's kinds
+/// may name what turns it (<see cref="Sources"/>): <c>(rotor-over-cut-in wind)</c> is met only by a generator the wind turns, so two
+/// routes that join the same found motor don't start each other (#232). With no name, any generator does.
+/// </summary>
+public sealed record RouteCondition(string Kind, IReadOnlyList<double> Args, string? Source = null)
 {
+    /// <summary>The prime movers a generator's kinds may name: <c>Generator.Mover.Name</c>'s closed set (<c>MachineRuntime.PrimeMoverFrom</c>).</summary>
+    public static IReadOnlyList<string> Sources { get; } = ["wind", "water-wheel", "steam-jet", "stirling"];
+    /// <summary>The kinds that may name a prime mover.</summary>
+    public static IReadOnlySet<string> SourceKinds { get; } = new HashSet<string> { "rotor-over-cut-in", "generator-wired" };
+
     /// <summary>Each kind: how many numbers it takes, and the reading it consumes (the doc string is the one place that says so).</summary>
     public static IReadOnlyDictionary<string, (int Args, string Reads)> Kinds { get; } = new Dictionary<string, (int, string)>
     {
         ["windmill-exists"] = (0, "a windmill part exists in some machine of the scene (MachineRuntime.Windmills)"),
         ["train-ratio-at-least"] = (1, "a prime mover is geared up at N:1 or more: a generator's own train (Generator.Mover.Ratio), or, while no generator has one, the built train's fastest part (MachineRuntime.TrainOf; the teeth, not the present speeds)"),
-        ["rotor-over-cut-in"] = (0, "a generator's rotor is above its cut-in (<generator>.rpm > <generator>.cut-in-rpm)"),
-        ["generator-wired"] = (0, "a generator has a bank, by a wire link or built beside it (Generator.Bank; ChargeStatus's 'unwired')"),
+        ["rotor-over-cut-in"] = (0, "a generator's rotor is above its cut-in (<generator>.rpm > <generator>.cut-in-rpm); naming a prime mover, only a generator it turns (Generator.Mover.Name)"),
+        ["generator-wired"] = (0, "a generator has a bank, by a wire link or built beside it (Generator.Bank; ChargeStatus's 'unwired'); naming a prime mover, only a generator it turns"),
+        ["stirling-exists"] = (0, "a Stirling engine exists in some machine of the scene (MachineRuntime.Stirlings)"),
+        ["engine-heated"] = (0, "a Stirling engine has light on its aperture (<engine>.heat > 0: a mirror or fire aimed at it)"),
         ["bank-temperature-between"] = (2, "a bank is between LO and HI degrees C (<bank>.temperature)"),
         ["bank-full"] = (0, "a bank is full (<bank>.full)"),
         ["called"] = (0, "the call went out (scene.won)"),
@@ -84,8 +103,10 @@ public sealed record RouteCondition(string Kind, IReadOnlyList<double> Args)
     {
         "windmill-exists" => r.Windmills > 0,
         "train-ratio-at-least" => r.TrainRatios.Any(x => x >= Args[0]),
-        "rotor-over-cut-in" => r.Generators.Any(g => g.Rpm > g.CutInRpm),
-        "generator-wired" => r.Generators.Any(g => g.Wired),
+        "rotor-over-cut-in" => r.Generators.Any(g => (Source is null || g.Source == Source) && g.Rpm > g.CutInRpm),
+        "generator-wired" => r.Generators.Any(g => (Source is null || g.Source == Source) && g.Wired),
+        "stirling-exists" => r.Engines is { Count: > 0 },
+        "engine-heated" => r.Engines is { } es && es.Any(e => e.HeatW > 0),
         "bank-temperature-between" => r.Banks.Any(b => b.Temperature >= Args[0] && b.Temperature <= Args[1]),
         "bank-full" => r.Banks.Any(b => b.Full),
         "called" => r.Called,
@@ -142,12 +163,21 @@ public sealed record Route(string Id, string Name, string Description, string Pr
         if (!RouteCondition.Kinds.TryGetValue(kind, out var spec))
             throw new MachineFormatException($"{file}: {where}: no condition named {kind}; they are: {string.Join(", ", RouteCondition.Kinds.Keys)}");
         var args = list.Items.Skip(1).ToList();
+        string? source = null;
+        if (args.Count > 0 && args[^1] is SSymbol named)
+        {
+            if (!RouteCondition.SourceKinds.Contains(kind)) throw new MachineFormatException($"{file}: {where}: {kind} takes no prime mover, got {SExprWriter.Print(list)}");
+            if (!RouteCondition.Sources.Contains(named.Name))
+                throw new MachineFormatException($"{file}: {where}: no prime mover named {named.Name}; they are: {string.Join(", ", RouteCondition.Sources)}");
+            source = named.Name;
+            args = args[..^1];
+        }
         if (args.Count != spec.Args || args.Any(a => a is not SNumber))
             throw new MachineFormatException($"{file}: {where}: {kind} takes {spec.Args} number(s), got {SExprWriter.Print(list)}");
         var nums = args.Select(a => ((SNumber)a).Value).ToList();
         if (kind == "train-ratio-at-least" && !(nums[0] > 0)) throw new MachineFormatException($"{file}: {where}: a ratio must be above 0");
         if (kind == "bank-temperature-between" && !(nums[0] < nums[1])) throw new MachineFormatException($"{file}: {where}: bank-temperature-between needs LO under HI");
-        return new RouteCondition(kind, nums);
+        return new RouteCondition(kind, nums, source);
     }
 }
 

@@ -44,8 +44,9 @@ public class RoutesTests
     private static Route Windmill() => Shipped().Single(r => r.Id == "windmill");
 
     // ---- readings built from the sim's field names ----
-    private static GeneratorReading Gen(double rpm, double? ratio, bool wired = true, double? watts = null) =>
-        new("motor", rpm, 1500, wired, ratio, watts is { } w ? () => w : null);
+    // the windmill route's generator is turned by the wind (#232: its cut-in and wired steps name the prime mover)
+    private static GeneratorReading Gen(double rpm, double? ratio, bool wired = true, double? watts = null, string? source = "wind") =>
+        new("motor", rpm, 1500, wired, ratio, watts is { } w ? () => w : null, source);
     private static BankReading Bank(double c, bool full = false, double capacityWh = 25) => new("bank", c, full, capacityWh, full ? capacityWh : 0);
     private static RouteReading R(int windmills = 0, GeneratorReading? gen = null, BankReading? bank = null, bool called = false) =>
         new(windmills, gen is null ? [] : [gen], bank is null ? [] : [bank], called);

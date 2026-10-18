@@ -16,8 +16,9 @@
 ;;   gear-up    prime mover : rotor teeth ratio >= 100          Generator.Mover.Ratio, or while no generator has one the built train's fastest part
 ;;                                                              (MachineRuntime.TrainOf, #251) (the e2e train is 256:1; the salvaged motor cuts in at
 ;;                                                              1,500 rpm and a windmill turns at a dozen, so about 100:1 is the least)
-;;   cut-in     a rotor over its cut-in                         <generator>.rpm > <generator>.cut-in-rpm
-;;   wired      a generator has a bank (a wire link, #208)      Generator.Bank (ChargeStatus: 'unwired')
+;;   cut-in     a rotor the wind turns over its cut-in          <generator>.rpm > <generator>.cut-in-rpm, Generator.Mover.Name wind (#232: a
+;;                                                              Stirling turning the same found motor does not count)
+;;   wired      a generator the wind turns has a bank (#208)    Generator.Bank (ChargeStatus: 'unwired'), Mover.Name wind
 ;;   warm       a bank between 0 and 45 C                       <bank>.temperature (the bank's charging limits)
 ;;   full       a bank is full                                  <bank>.full
 (route windmill
@@ -38,12 +39,12 @@
   (step cut-in
     (title "Get the generator over its cut-in")
     (reason "The rotor turns at {rotor-rpm|0} rpm and charges only above {cut-in-rpm|1,500}. A stronger wind or more gearing lifts it.")
-    (met (rotor-over-cut-in)))
+    (met (rotor-over-cut-in wind)))
 
   (step wired
     (title "Wire the generator to the bank")
     (reason "A generator with no wire to a bank charges nothing, however fast it turns.")
-    (met (generator-wired)))
+    (met (generator-wired wind)))
 
   (step warm
     (title "Keep the bank warm")

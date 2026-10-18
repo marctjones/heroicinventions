@@ -11,6 +11,8 @@ Done on branch `claude/stirling-win-wip` (commit "WIP #232: the Stirling as a se
 - the reveal tests (StirlingRouteRevealTests: Stirling-only, windmill-only, mixed);
 - `stirling-win-test.rkt`, written, not yet run.
 
+**Landed 2026-12-08** (on main after #280): the win test runs and passes as worked. The bank full at 78,639.7 s (09:15 on sol 2; worked about 78,600), about 98 W of charge; the call at 144,259.39 s, 03:00 on sol 3; the cells 34.47 C at the call (worked 34.5); the windmill route never starts in the Stirling run, nor the Stirling route in the windmill run. The test's first fill check read the bank's own trace for a 25 Wh frame, which the paused sleep to the pass never writes; it now reads the fill time from the links trace (route.stirling.full).
+
 What changed since this plan was written:
 1. **#269 slice 1 gave the engine its drag** (k ω², 0.4375 of Carnot). The plain shaft charges about 5 W at 08:00 on sol 2 (most of the engine's 60 W is lost to drag at the motor's 1,500 rpm) and about 82 W at 09:00. The winning run therefore joins at 09:00 on sol 2, and the fill is worked at about 900 s: full near 09:15.
 2. **#269 (b) is parked**, so the run must never sleep with the engine joined while the motor would charge. The order is: build at noon on sol 1 (unjoined); a paused sleep to 09:00 on sol 2; join while watched; a live sleep until full; a paused sleep to the 03:00 pass with a full bank. This is section 3's fallback shape, with the engine on load 0 (the drag now bounds it).
