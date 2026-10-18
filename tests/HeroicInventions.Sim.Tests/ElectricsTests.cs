@@ -429,6 +429,18 @@ public class ElectricsTests
 
     // ---- the editor ----
 
+    /// <summary>#278: the bank a generator charges can be named when the generator is made, as it can with (set ...).</summary>
+    [Fact]
+    public void AGeneratorCanNameItsBankWhenItIsMade()
+    {
+        var s = new BuildSession(Materials, catalogue: [], machinesDir: Path.GetTempPath(), name: "bench");
+        s.Execute("(heat-store cells #:at (0 0 0) #:mass 16 #:material iron)");
+        s.Execute("(windmill sails #:at (0 3 0) #:material oak)");
+        s.Execute("(battery-bank bank #:at (0.5 0 0) #:in cells #:material iron)");
+        s.Execute("(generator motor #:at (0 3 -0.4) #:on sails #:charges bank #:material iron)");
+        Assert.Contains("(generator motor #:at (0 3 -0.4) #:on sails #:charges bank ", RktExporter.Write(s.Document.ToMachineDef()));
+    }
+
     [Fact]
     public void TheEditorPlacesAGeneratorAndABankAndExportsThem()
     {
