@@ -1,6 +1,8 @@
 # Fast checks on every push and pull request. Nothing here opens a window or needs Godot:
-# the C# solver tests (about 1.5 minutes), the Racket tests that do not drive the game, and a
-# check that the committed .machine files are what racket/build.rkt writes from the sources.
+# the C# solver tests (about 1.5 minutes) and the Racket tests that do not drive the game.
+# Not checked here: that the committed .machine and mesh files equal what racket/build.rkt writes. On 2026-12-11 a Linux x64
+# runner (Racket 9.0) wrote 23 machines and 2 gear meshes differently from the same sources on macOS arm64 (Racket 9.3), so the
+# check failed on a clean tree; find out why before gating on it.
 # Left out on purpose, as too slow for every push (CPU time measured 2026-12-11): machine-test.rkt
 # (about 11 minutes) and thermal-mass-test.rkt (about 2.5); run them locally with raco test.
 # The Godot-driven Racket tests (most of racket/heroic/tests) stay local; see docs/conventions.md.
@@ -44,8 +46,3 @@ jobs:
           racket/heroic/tests/geometry-test.rkt
           racket/heroic/tests/handson-test.rkt
           racket/heroic/tests/map-test.rkt
-      - name: Committed .machine files match the Racket sources
-        run: |
-          racket racket/build.rkt
-          git status --porcelain game/machines game/meshes src/HeroicInventions.Sim/Materials/materials.json
-          test -z "$(git status --porcelain game/machines game/meshes src/HeroicInventions.Sim/Materials/materials.json)"
