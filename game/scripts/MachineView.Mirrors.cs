@@ -44,7 +44,9 @@ public partial class MachineView
             var at = V(part.At);
             float side = Mathf.Sqrt((float)mirror.Area);
             var wood = Surface("oak");
-            AddChild(Shapes.Rod(new Vector3(at.X, 0, at.Z), at, 0.04f, wood));
+            // the post stands on the soil in a map world (y = 0 there is far above it), on the floor otherwise
+            float footY = Ground is { } g ? (float)g.HeightAt(part.At.X, part.At.Z) : 0;
+            AddChild(Shapes.Rod(new Vector3(at.X, footY, at.Z), at, 0.04f, wood));
 
             var plate = new Node3D { Position = at };
             AddChild(plate);
