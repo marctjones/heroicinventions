@@ -1,0 +1,10 @@
+<Project>
+  <!-- Shared by every project in the repo (the game's Godot project included). A project may still set these itself. -->
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- A nullable-reference warning is an error: there are none today, so this keeps it so. Other warnings stay warnings, so a
+         newer SDK's new analyzers cannot break the build. -->
+    <WarningsAsErrors>$(WarningsAsErrors);nullable</WarningsAsErrors>
+  </PropertyGroup>
+</Project>

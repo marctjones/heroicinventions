@@ -18,6 +18,10 @@ A Godot 4 .NET game (the Lonely Rover) over a Racket machine language and an eng
 
 A feature is done only when it is in all four layers it touches: the Racket DSL, the C# sim, the Godot view, and the editor (conventions, "Done when"). Prefer putting logic in `Sim`, where it can be tested without a window.
 
+## C# projects
+
+`Directory.Build.props` sets `Nullable` and `ImplicitUsings` for every project and makes a nullable warning an error (other warnings stay warnings). The target frameworks differ on purpose: the game and `Sim` are net8.0 (Godot), the tests and `SimHost` net10.0 (the runtime installed on the dev machine). Do not move `SimHost` to another framework without clearing `src/HeroicInventions.SimHost/bin`: `racket/heroic/simhost.rkt` takes the first `bin/Release/<framework>` folder it finds, so a stale one wins silently.
+
 ## Running the tests
 
 Three tiers, cheapest first. Times are measured on an Apple M-series Mac (2026-12-11); a busy machine makes them several times longer.
