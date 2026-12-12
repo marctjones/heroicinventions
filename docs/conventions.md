@@ -1,6 +1,6 @@
 # Working conventions
 
-Issues that say "Conventions: see #79" mean this file. It was moved here from #79 (superseded by `docs/handoff-2026-10-07.md` and the issue map), with what the 2026-10-07/08 waves added.
+Issues that say "Conventions: see #79" mean this file. It was moved here from #79 (superseded by `docs/archive/handoff-2026-10-07.md` and the issue map), with what the 2026-10-07/08 waves added.
 
 ## Done when
 

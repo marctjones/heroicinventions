@@ -12,7 +12,7 @@ With the defaults the #220 engine runs free at **2,734 rpm at 214.3 W** (2,689 a
 
 For (b): a frozen Jolt body reads zero speed and drops impulses, so stepping a Jolt-to-Jolt shaft through a paused sleep is a no-op, and the windmill route's traces are predicted **byte-identical**. A shaft from a sim engine to a Jolt rotor needs a sim stand-in for the rotor, designed in section 2.
 
-## Status, 2026-10-17 (see docs/plans/handoff-2026-10-17-routes.md)
+## Status, 2026-10-17 (see docs/archive/handoff-2026-10-17-routes.md)
 
 - **Slice 0** (a Stirling drives gears) and **slice 1** (one drag term) are done and ready to land on `claude/routes-stirling-a546ca`.
 - **Part (b)** (a paused sleep steps a Stirling's world shaft) was **parked by the owner**. Its sim side is on branch `claude/stirling-sleep-parked` (2 tests passing, not wired into the game). The bug it fixes is described in the hand-off note. Section 2 below is its design.

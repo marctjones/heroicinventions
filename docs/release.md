@@ -4,7 +4,7 @@ Issue #99. A release is a tagged commit on `main`, built by `tools/release.sh`, 
 
 ## Version numbers
 
-`v<major>.<minor>.<patch>-alpha`, as `v0.1.0-alpha` and the planned `v0.2.0-alpha` (docs/handoff-2026-10-07.md). The number lives in one place, `config/version` in `game/project.godot`; the macOS preset's `application/version` and `short_version` and the Windows preset's `file_version` and `product_version` in `game/export_presets.cfg` repeat it and must be changed with it. The tag is `v` plus that number, annotated, with a summary.
+`v<major>.<minor>.<patch>-alpha`, as `v0.1.0-alpha` and the planned `v0.2.0-alpha` (docs/archive/handoff-2026-10-07.md). The number lives in one place, `config/version` in `game/project.godot`; the macOS preset's `application/version` and `short_version` and the Windows preset's `file_version` and `product_version` in `game/export_presets.cfg` repeat it and must be changed with it. The tag is `v` plus that number, annotated, with a summary.
 
 ## Checklist
 

@@ -457,7 +457,7 @@ Frames (`docs/art/skins/`): `flow-pipes-noria.png`, `products-heaps.png`, `level
 
 ### 12.13 Framing between the panels, labels that step aside, throws you can follow (2026-10-08, #190 and #86)
 
-A re-sweep of all 103 machines after waves 1-3 (gauges, graduations, flow, operators, reload). Code: `Main.Framing.cs`, `Main.Labels.cs`, `Main.Trail.cs`, `Main.Composition.cs`, the Profiles block of `Main.cs`. Frames: `docs/art/review/framing-2026-10-08.jpg`, `labels-action-2026-10-08.jpg`, `throwers-2026-10-08.jpg`; the verdicts are in `docs/machine-review-2026-10-07.md` under *Re-sweep*.
+A re-sweep of all 103 machines after waves 1-3 (gauges, graduations, flow, operators, reload). Code: `Main.Framing.cs`, `Main.Labels.cs`, `Main.Trail.cs`, `Main.Composition.cs`, the Profiles block of `Main.cs`. Frames: `docs/art/review/framing-2026-10-08.jpg`, `labels-action-2026-10-08.jpg`, `throwers-2026-10-08.jpg`; the verdicts are in `docs/archive/machine-review-2026-10-07.md` under *Re-sweep*.
 
 **The clear area was measured in the wrong units.** The viewport is 1600 x 1000 whatever the window (project.godot stretches canvas items), so at 1280 x 800 the left column ends at 295 units and the info panel starts at 1220. The settled clear area was 230..1300: window pixels taken as viewport units, so a machine centred by `CentreInClearArea` could still run 80 units under the info panel (castellum-aquae, floats, gristmill, windmills, tank-leaks, hierapolis' header tank). It now takes the info panel where it stands and the collapsed left column at 296.
 
